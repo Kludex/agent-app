@@ -264,6 +264,80 @@ On Logfire, you can see the traces displayed nicely with the HTTP request, the a
 
 ![FastAPI endpoint in Logfire](./assets/4-fastapi-logfire.png)
 
+## Testing your Agent
+
+I feel like with the agentic era, with how fast code is being written, tests are often neglected.
+But I think that if you want to ensure a good agentic loop in your own source code, you should have a good
+test suite. Let's see how to test your agent.
+
+### Networkless testing with VCR
+
+I like to use [VCR](https://vcrpy.readthedocs.io/en/latest/) to record the network calls, and then replay them in the tests.
+In fact, if [you go to PydanticAI, you'll thousands of lines commited that are from records](https://github.com/pydantic/pydantic-ai/tree/main/tests/cassettes).
+I'm a big fan of this approach, because it allows to test the agent in a reliable way, without relying on the network.
+
+The downside of this approach, is that you need to invalidate the cassettes at some point, otherwise you'll be relying on old data, but assuming the
+APIs are still the same, that problem is not so big.
+
+Let's see how to use VCR in practice with the code we've built until now. We'll create a conftest that looks like this:
+
+```python
+from httpx import AsyncClient, ASGITransport
+import pytest
+
+from agent_app.main import app
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+# You need to set up the VCR config to ignore the localhost and filter the headers
+# (e.g. the API key) to avoid leaking it when recording the cassettes.
+@pytest.fixture
+def vcr_config():
+    return {"ignore_localhost": True, "filter_headers": ["Authorization"]}
+
+
+@pytest.fixture
+async def client():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(base_url="http://testserver", transport=transport) as _client:
+        yield _client
+```
+
+Then your test file will look like this:
+
+```python
+import pytest
+from httpx import AsyncClient
+from inline_snapshot import snapshot
+
+pytestmark = [pytest.mark.anyio, pytest.mark.vcr]
+
+
+async def test_chat(client: AsyncClient):
+    response = await client.post("/chat", params={"message": "Hello, how are you?"})
+    assert response.status_code == 200
+    assert response.json() == snapshot(
+        {
+            "message": """\
+Doing well, thanks! I’m Roberto—ready to help with whatever you need.
+
+Joke of the day: I tried to start a professional hide-and-seek team… but good players are really hard to find.\
+"""
+        }
+    )
+```
+
+[`inline-snapshot`](https://15r10nk.github.io/inline-snapshot/latest/) is a cute library that allows to snapshot the output
+of an assertion, and then compare it to the expected output. It's extremely useful when you have tests where the output is
+some structured data, and you want to make sure it's correct.
+
+You see how easy that was? To record the cassettes, you need to run `pytest` with `uv run pytest --record-mode=once`.
+Then you can just run `uv run pytest` to run the tests.
+
 <!-- TODO(Marcelo): For later. -->
 <!-- #### Bonus: Agent Playground! 🎉
 

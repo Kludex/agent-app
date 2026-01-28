@@ -9,3 +9,9 @@ dependencies = [
     "logfire[fastapi]>=4.20.0",
     "pydantic-ai>=1.48.0",
 ]
+
+[dependency-groups]
+dev = [
+    "inline-snapshot>=0.31.1",
+    "pytest-recording>=0.13.4",
+]
