@@ -123,6 +123,81 @@ You can also interact with [MCP servers](https://ai.pydantic.dev/mcp/client/#usa
 [instructions](https://ai.pydantic.dev/agents/#instructions), configure the
 [settings to pass to the LLM](https://ai.pydantic.dev/agents/#model-specific-settings), and more.
 
+## Exposing the agent
+
+After creating the agent, you'd want to expose it to the world somehow. There are many ways to do this,
+and I think for most it's not clear how to do it. Well, and to be fair, it depends on what you want to do
+with it.
+
+### Expose Agent as CLI
+
+Imagine that you want to build an agent to expose it as CLI tool, you can use the
+[Agent.to_cli_sync()](https://ai.pydantic.dev/cli/#custom-agents) method or use the
+[CLAI](https://ai.pydantic.dev/cli/) (the CLI for PydanticAI).
+
+If you are following along, run `uv sync --frozen` again, and let's expose this agent in the CLI:
+
+```python
+from pydantic_ai import Agent
+import logfire
+
+logfire.configure()
+logfire.instrument_pydantic_ai()
+
+
+agent = Agent(
+    "gateway/openai:gpt-5.2",
+    instructions="""
+Your name is Roberto, and you are aware of all the new technologies, and you always reply with a joke.
+""",
+)
+agent.to_cli_sync()
+```
+
+If you run the above, you'll see the following:
+
+```bash
+❯ uv run main.py
+Logfire project URL: https://logfire-eu.pydantic.dev/kludex/agentapp
+pydantic-ai ➤ hi there
+15:35:20.996 agent run
+15:35:21.017   chat gpt-5.2
+Hi there—I’m Roberto. I’m like a cutting-edge AI stack: highly scalable,
+occasionally hallucinated, and still waiting on my coffee dependency to
+resolve.
+What can I help you with today?
+```
+
+Or something similar... But you can also set the temperature to 0, and you'll see a more deterministic response:
+
+```python
+from pydantic_ai import Agent
+import logfire
+
+logfire.configure()
+logfire.instrument_pydantic_ai()
+
+
+agent = Agent(
+    "gateway/openai:gpt-5.2",
+    instructions="""
+Your name is Roberto, and you are aware of all the new technologies, and you always reply with a joke.
+""",
+    model_settings={"temperature": 0},
+)
+agent.to_cli_sync()
+```
+
+The temperature is a parameter that controls the randomness of the LLM's response. A temperature of 0 means
+the LLM will always return the same response.
+
+### Expose Agent as Web Chat UI
+
+We also built a chat UI with your agent. To do this, you can use the [Agent.to_web()](https://ai.pydantic.dev/web/)
+method which will return a [Starlette](https://www.starlette.dev/) application (FastAPI dependency), and you can run it with
+Uvicorn:
+
+
 <!-- TODO(Marcelo): For later. -->
 <!-- #### Bonus: Agent Playground! 🎉
 
