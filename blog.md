@@ -197,6 +197,33 @@ We also built a chat UI with your agent. To do this, you can use the [Agent.to_w
 method which will return a [Starlette](https://www.starlette.dev/) application (FastAPI dependency), and you can run it with
 Uvicorn:
 
+```python
+from pydantic_ai import Agent, WebFetchTool, WebSearchTool
+import logfire
+
+logfire.configure()
+logfire.instrument_pydantic_ai()
+
+
+agent = Agent(
+    "gateway/openai-responses:gpt-5.2",
+    instructions="""
+Your name is Roberto, and you are aware of all the new technologies, and you always reply with a joke.
+""",
+    builtin_tools=[WebFetchTool(), WebSearchTool()],
+)
+
+app = agent.to_web()
+```
+
+Then run it with `uvicorn main:app --reload`.
+
+If you go to [http://localhost:8000](http://localhost:8000), you'll see the following:
+
+![Web Chat UI](./assets/3-web-chat.png)
+
+You can explore more of the features of the Web Chat UI in the [Pydantic AI documentation](https://ai.pydantic.dev/web/).
+
 
 <!-- TODO(Marcelo): For later. -->
 <!-- #### Bonus: Agent Playground! 🎉
