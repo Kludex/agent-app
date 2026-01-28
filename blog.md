@@ -18,6 +18,8 @@ The idea of this post is to showcase some technologies, and how to use them toge
 This is a complete guide, from the very beginning to the end. I hope you enjoy it, and please, share with your colleagues, and with your
 favorite coding agent, so it can build good agentic applications for you! :tada:
 
+<!-- TODO(Marcelo): We should have an overview here, so people can skip sections if they want/know about some of the technologies. -->
+
 ## Building the agent
 
 Before we even think about exposing our agent to the world, we need to build it.
@@ -81,3 +83,47 @@ print(result.output)
 If you go to Logfire, you'll see the following:
 
 ![Logfire](./assets/1-logfire.png)
+
+### Exploring PydanticAI Features
+
+We'll explore some features that PydanticAI to make the code a bit more interesting.
+
+Tools, for examples, are a way to give the LLM the ability to call external functions. For example, if we want to
+get the weather for a given city, we can use a tool to fetch from an external API.
+
+```python hl_lines="11-14"
+from pydantic_ai import Agent
+import logfire
+
+logfire.configure()
+logfire.instrument_pydantic_ai()
+
+
+agent = Agent("gateway/openai:gpt-5.2")
+
+
+@agent.tool_plain
+async def get_weather(city: str) -> str:
+    """Get the weather in Celsius for a given city."""
+    return f"The weather in {city} is 10 degrees Celsius."
+
+
+result = agent.run_sync("What is the weather in Salvador?")
+print(result.output)
+# You'll see "Paris" in the output.
+```
+
+The function that defines the tool is decorated with `@agent.tool_plain`. This is a decorator that tells PydanticAI that
+the function is a tool, and it will give to the LLM the information about the tool. It extracts the docstring and it uses as
+the tool description, and it also leverages the type hints to extract the arguments. In Logfire, you'll see the following:
+
+![Tool call in Logfire](./assets/2-logfire.png)
+
+You can also interact with [MCP servers](https://ai.pydantic.dev/mcp/client/#usage), define
+[instructions](https://ai.pydantic.dev/agents/#instructions), configure the
+[settings to pass to the LLM](https://ai.pydantic.dev/agents/#model-specific-settings), and more.
+
+<!-- TODO(Marcelo): For later. -->
+<!-- #### Bonus: Agent Playground! 🎉
+
+People asked, and we built it! Let's see how to use it! -->
