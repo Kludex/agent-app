@@ -61,3 +61,23 @@ Nice! We have our first PydanticAI agent. Simple, right?
 
 Now I want to instrument my agent, so I can see the interactions with the LLM provider, have insights about the costs,
 tool calls, and more. For that, I'll set up Logfire.
+
+When running the following code, you'll be prompted to choose a Logfire project to use. If you don't have one, you'll
+be asked on the terminal to create one. Once you have a project, you'll enter the amazing world of great insights!
+
+```python
+from pydantic_ai import Agent
+import logfire
+
+logfire.configure()
+logfire.instrument_pydantic_ai()
+
+agent = Agent("gateway/openai:gpt-5.2")
+result = agent.run_sync("What is the capital of France?")
+print(result.output)
+# You'll see "Paris" in the output.
+```
+
+If you go to Logfire, you'll see the following:
+
+![Logfire](./assets/1-logfire.png)

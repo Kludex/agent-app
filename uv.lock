@@ -19,11 +19,15 @@ name = "agent-app"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "logfire" },
     { name = "pydantic-ai" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pydantic-ai", specifier = ">=1.48.0" }]
+requires-dist = [
+    { name = "logfire", specifier = ">=4.20.0" },
+    { name = "pydantic-ai", specifier = ">=1.48.0" },
+]
 
 [[package]]
 name = "aiohappyeyeballs"
