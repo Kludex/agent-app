@@ -195,7 +195,7 @@ the LLM will always return the same response.
 
 We also built a chat UI with your agent. To do this, you can use the [Agent.to_web()](https://ai.pydantic.dev/web/)
 method which will return a [Starlette](https://www.starlette.dev/) application (FastAPI dependency), and you can run it with
-Uvicorn:
+[Uvicorn](https://www.uvicorn.dev/):
 
 ```python
 from pydantic_ai import Agent, WebFetchTool, WebSearchTool
@@ -224,6 +224,45 @@ If you go to [http://localhost:8000](http://localhost:8000), you'll see the foll
 
 You can explore more of the features of the Web Chat UI in the [Pydantic AI documentation](https://ai.pydantic.dev/web/).
 
+### Expose Agent as FastAPI endpoint
+
+There has been a lot of interest on how to expose the agents in the web, e.g. as [MCP](https://ai.pydantic.dev/mcp/server/)
+server, or as [A2A](https://ai.pydantic.dev/a2a/) server. We also explore ideas on exposing the agent as in a Chat Completions endpoint,
+and now we are exploring via Responses API - none of those two last options landed yet, but we are exploring the possibilities!
+
+The ideas above are cool, because you already have clients that can be used to interact with those agents.
+
+That said, for now, you can stick with exposing the agent as a FastAPI endpoint:
+
+```python
+from .agent import agent
+from fastapi import FastAPI
+import logfire
+
+app = FastAPI()
+
+logfire.configure()
+logfire.instrument_pydantic_ai()
+logfire.instrument_fastapi(app)
+
+
+@app.post("/chat")
+async def chat(message: str):
+    result = await agent.run(message)
+    return {"message": result.output}
+```
+
+If you are following the commits, then run it with `uvicorn agent_app.main:app --reload`.
+
+If you are paying attention, you noticed that we also added instrumentation for FastAPI in the `logfire.instrument_fastapi(app)` line.
+
+Now go to [http://localhost:8000/chat](http://localhost:8000/chat), and you'll see the following:
+
+![FastAPI endpoint](./assets/4-fastapi-endpoint.png)
+
+On Logfire, you can see the traces displayed nicely with the HTTP request, the agent call, and the LLM call.
+
+![FastAPI endpoint in Logfire](./assets/4-fastapi-logfire.png)
 
 <!-- TODO(Marcelo): For later. -->
 <!-- #### Bonus: Agent Playground! 🎉
