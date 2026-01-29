@@ -13,5 +13,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "inline-snapshot>=0.31.1",
+    "pydantic-evals>=0.3.0",
+    "pyright>=1.1.408",
     "pytest-recording>=0.13.4",
 ]

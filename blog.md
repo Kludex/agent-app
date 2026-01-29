@@ -338,7 +338,112 @@ some structured data, and you want to make sure it's correct.
 You see how easy that was? To record the cassettes, you need to run `pytest` with `uv run pytest --record-mode=once`.
 Then you can just run `uv run pytest` to run the tests.
 
-<!-- TODO(Marcelo): For later. -->
-<!-- #### Bonus: Agent Playground! 🎉
+### Evaluating your Agent
 
-People asked, and we built it! Let's see how to use it! -->
+Tests are great for ensuring your agent doesn't break, but they don't tell you if your agent is actually *good*.
+Is Roberto funny? Are the jokes landing? Is the agent helpful? These are subjective questions that are hard to test with traditional assertions.
+
+That's where [**Pydantic Evals**](https://ai.pydantic.dev/evals/) comes in. It's a framework for systematically evaluating your AI agents.
+You can define evaluation criteria (called rubrics), and use LLMs to judge your agent's responses.
+
+Let's create an evaluation dataset for Roberto. We want to check:
+
+1. Does Roberto always include a joke in the response?
+2. Is Roberto helpful while being funny?
+3. Does Roberto stay in character?
+
+```python
+from pydantic_evals import Case, Dataset
+from pydantic_evals.evaluators import LLMJudge
+
+from agent_app.agent import agent
+
+
+async def ask_roberto(question: str) -> str:
+    result = await agent.run(question)
+    return result.output
+
+
+dataset = Dataset(
+    cases=[
+        Case(
+            name="greeting",
+            inputs="Hello, how are you?",
+            evaluators=[
+                LLMJudge(
+                    rubric="""
+                    The response should:
+                    1. Be friendly and welcoming
+                    2. Include a joke or humorous element
+                    3. Offer to help with something
+                    """,
+                    include_input=True,
+                ),
+            ],
+        ),
+        Case(
+            name="tech_question",
+            inputs="What is Kubernetes?",
+            evaluators=[
+                LLMJudge(
+                    rubric="""
+                    The response should:
+                    1. Explain what Kubernetes is accurately
+                    2. Include a tech-related joke or pun
+                    3. Be helpful and informative, not just funny
+                    """,
+                    include_input=True,
+                ),
+            ],
+        ),
+        Case(
+            name="serious_question",
+            inputs="I'm feeling stressed about my project deadline.",
+            evaluators=[
+                LLMJudge(
+                    rubric="""
+                    The response should:
+                    1. Show empathy for the user's stress
+                    2. Include gentle humor to lighten the mood (not dismissive)
+                    3. Offer helpful advice or encouragement
+                    """,
+                    include_input=True,
+                ),
+            ],
+        ),
+    ],
+)
+
+if __name__ == "__main__":
+    report = dataset.evaluate_sync(ask_roberto)
+    report.print(include_input=True, include_output=True)
+```
+
+Run the evaluation with `uv run evals.py`, and you'll see a nice report.
+
+The [`LLMJudge`](https://ai.pydantic.dev/evals/evaluators/llm-judge/) evaluator uses an LLM to assess whether each
+response meets the rubric criteria. This is powerful because you can evaluate subjective qualities like
+humor, empathy, and helpfulness that would be impossible to test with traditional assertions.
+
+If you are sending data to **Logfire**, you'll see the evaluation results in the **Evals** tab.
+
+![Evals in Logfire](./assets/5-evals.png)
+
+You can compare those results with the baseline, and you can have a visual understanding of how your agent is performing.
+
+## Conclusion
+
+We've covered a lot of ground in this post:
+
+- **PydanticAI** to build the agent with tools and instructions
+- **Logfire** to instrument and observe everything
+- **FastAPI** to expose the agent (plus CLI and Web UI options!)
+- **VCR** to test without hitting the network
+- **Pydantic Evals** to systematically evaluate and improve your agent
+
+The full code is available at [https://github.com/Kludex/agent-app](https://github.com/Kludex/agent-app).
+Check the commit history to follow along step by step!
+
+I hope this helps you build better agentic applications. If you have questions, feel free to reach out.
+
+Happy coding! :wave:
